@@ -790,3 +790,10 @@ ALTER TABLE atlas_driver_offer_bpp.transporter_config ADD COLUMN max_number_of_l
 ------- SQL updates -------
 
 ALTER TABLE atlas_driver_offer_bpp.transporter_config ADD COLUMN enable_direct_wallet_incentives boolean ;
+
+
+------- SQL updates -------
+
+ALTER TABLE atlas_driver_offer_bpp.transporter_config ADD COLUMN IF NOT EXISTS knowledge_center_sop_documents json  default '{}' :: json;
+
+

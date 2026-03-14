@@ -7,6 +7,7 @@ import Data.Aeson.Types
 import Data.ByteString (ByteString)
 import qualified Data.HashMap.Strict as HM
 import Data.Hashable
+import qualified Data.Map.Strict as Map
 import Data.Text (Text)
 import qualified Database.Beam as B
 import Database.Beam.Backend
@@ -76,3 +77,41 @@ instance ToJSON ExotelMapping where
 
 instance FromJSON ExotelMapping where
   parseJSON = withObject "ExotelMapping" $ \v -> ExotelMapping <$> v .: "exotelMap"
+
+data KnowledgeCenterSopDocumentEntry = KnowledgeCenterSopDocumentEntry
+  { documentName :: Text,
+    knowledgeCenterId :: Text
+  }
+  deriving (Show, Read, Eq, Ord, Generic)
+
+instance ToJSON KnowledgeCenterSopDocumentEntry where
+  toJSON (KnowledgeCenterSopDocumentEntry n i) = object ["documentName" .= n, "knowledgeCenterId" .= i]
+
+instance FromJSON KnowledgeCenterSopDocumentEntry where
+  parseJSON = withObject "KnowledgeCenterSopDocumentEntry" $ \v ->
+    KnowledgeCenterSopDocumentEntry <$> v .: "documentName" <*> v .: "knowledgeCenterId"
+
+newtype KnowledgeCenterSopDocumentsConfig = KnowledgeCenterSopDocumentsConfig
+  { unKnowledgeCenterSopDocumentsConfig :: Map.Map Text [KnowledgeCenterSopDocumentEntry]
+  }
+  deriving (Show, Read, Eq, Ord, Generic)
+
+instance ToJSON KnowledgeCenterSopDocumentsConfig where
+  toJSON (KnowledgeCenterSopDocumentsConfig m) = toJSON m
+
+instance FromJSON KnowledgeCenterSopDocumentsConfig where
+  parseJSON v = KnowledgeCenterSopDocumentsConfig <$> parseJSON v
+
+instance HasSqlValueSyntax be Value => HasSqlValueSyntax be KnowledgeCenterSopDocumentsConfig where
+  sqlValueSyntax = sqlValueSyntax . toJSON
+
+instance FromField KnowledgeCenterSopDocumentsConfig where
+  fromField f mbValue = do
+    value <- fromField f mbValue
+    case fromJSON value of
+      Success a -> pure a
+      _ -> DPSF.returnError DPSF.ConversionFailed f "Conversion failed"
+
+instance BeamSqlBackend be => B.HasSqlEqualityCheck be KnowledgeCenterSopDocumentsConfig
+
+instance FromBackendRow Postgres KnowledgeCenterSopDocumentsConfig

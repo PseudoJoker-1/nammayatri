@@ -6,10 +6,13 @@ module Storage.Queries.Transformers.TransporterConfig
     parseDriverWalletConfig,
     parseSubscriptionConfig,
     parseTaxConfig,
+    parseKnowledgeCenterSopDocumentsConfig,
   )
 where
 
 import qualified Data.Aeson as A
+import qualified Data.Map.Strict as Map
+import qualified Domain.Types.Extra.TransporterConfig as Extra
 import Domain.Types.TransporterConfig hiding (SubscriptionConfig (..))
 import Kernel.Prelude
 import Kernel.Types.Common
@@ -78,3 +81,10 @@ parseTaxConfig merchantOperatingCityId mbVal = do
             invalidPanTdsRate = 0
           }
   parseFieldWithDefaultM "transporterConfig" "taxConfig" merchantOperatingCityId def parseTaxConfigWithDefault mbVal
+
+parseKnowledgeCenterSopDocumentsConfig :: (Monad m, Log m) => Text -> Maybe A.Value -> m Extra.KnowledgeCenterSopDocumentsConfig
+parseKnowledgeCenterSopDocumentsConfig _mocId = \case
+  Nothing -> pure (Extra.KnowledgeCenterSopDocumentsConfig Map.empty)
+  Just v -> case A.fromJSON v of
+    A.Success cfg -> pure cfg
+    A.Error _ -> pure (Extra.KnowledgeCenterSopDocumentsConfig Map.empty)
